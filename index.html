@@ -100,6 +100,15 @@ button.sel{border-color:var(--acc);color:var(--acc)}
 #start ul{margin:0 0 22px;padding-left:20px;color:#c3cce0}
 #go{width:100%;min-height:58px;font-size:19px;background:var(--acc);color:#001018;border:0}
 #st{margin-top:14px;font-size:15px;color:#9fe9ff;min-height:22px}
+
+/* SK Vision Ultimate upgrades */
+.upGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.upGrid button{min-width:0;padding:8px 4px;min-height:64px;border-radius:16px;font-size:14px;white-space:normal}
+.upField{width:100%;min-height:48px;border:1px solid rgba(255,255,255,.2);border-radius:12px;background:rgba(255,255,255,.09);color:var(--ink);padding:10px;font:16px -apple-system,system-ui}
+.upNote{font-size:13px;color:#b8c4d9;margin:8px 4px}
+#upMic.listening{background:#ff4666;color:#fff;border-color:#ff4666}
+.musicAudio{width:100%;margin:12px 0}
+
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -129,6 +138,8 @@ button.sel{border-color:var(--acc);color:var(--acc)}
   <div id="menu" hidden>
     <h3>Play</h3>
     <div class="row"><button data-act="draw">Air draw</button><button data-act="game">Pop game</button><button data-act="obj">Add 3D object</button><button data-act="stHere">Stocks</button></div>
+    <h3>SK Vision Ultimate</h3>
+    <div class="row"><button data-act="launcher">App launcher</button><button data-act="multi">Multi-screen</button><button data-act="voice">Voice assistant</button><button data-act="music">Music player</button><button data-act="settings">Settings</button><button data-act="keyboard">Virtual keyboard</button></div>
     <h3>World</h3>
     <div class="row"><button data-act="room" id="bRoom" class="sel">My room</button><button data-act="space" id="bSpace">Space</button></div>
     <h3>PS5 cast</h3>
@@ -326,6 +337,40 @@ const stocks = makePanel(`
   <p class="sub" style="margin:10px 6px 6px">Indian stocks (NSE/BSE) can't be shown inside other apps. Tap one with your finger to open it in TradingView:</p>
   <div class="wlinks">${INDIA.map(([n, s]) => `<a class="btn" target="_blank" rel="noopener" href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(s)}">${n} ↗</a>`).join('')}</div>`, 760, 'stockp', 1300);
 stocks.element.hidden = true;
+
+/* ---------- SK Vision Ultimate: launcher, voice, music and settings ---------- */
+const launcher = makePanel(`<h2 style="margin:4px 4px 12px">SK Vision Apps</h2>
+  <div class="upGrid">
+    <button data-act="ytHere">▶<br>YouTube</button><button data-act="webHere">🌐<br>Browser</button><button data-act="spotify">♫<br>Spotify</button>
+    <button data-act="music">🎵<br>Music</button><button data-act="kb">⌨<br>Keyboard</button><button data-act="draw">✎<br>Air Draw</button>
+    <button data-act="game">🎈<br>Pop Game</button><button data-act="obj">🧊<br>3D Object</button><button data-act="stHere">📈<br>Stocks</button>
+    <button data-act="wxHere">☀<br>Weather</button><button data-act="worldT">✦<br>Space</button><button data-act="multi">▦<br>Multi-screen</button>
+    <button data-act="voice">🎙<br>Voice</button><button data-act="settings">⚙<br>Settings</button><button data-act="snap">📸<br>Snapshot</button>
+  </div><p class="upNote">Tap any app to open it. Some apps open external websites.</p>`, 520, 'launcherP', 1150);
+launcher.element.hidden = true;
+const voice = makePanel(`<h2 style="margin:4px 4px 12px">🎙 Voice Assistant</h2>
+  <p class="sub" id="voiceStatus">Tap Start listening, then say a command if your Safari version supports speech recognition.</p>
+  <div class="row"><button id="upMic" data-act="voiceStart">🎙 Start listening</button><button data-act="voiceStop">Stop</button></div>
+  <p class="sub" style="margin:12px 4px 6px">Text command (works even when voice recognition is unavailable)</p>
+  <input class="upField" id="voiceText" placeholder="Try: open YouTube, show space, open music" autocomplete="off">
+  <div class="row" style="margin-top:8px"><button data-act="voiceRun" class="kgo">Run command</button><button data-act="voiceHelp">Examples</button></div>
+  <p class="upNote">Voice recognition depends on iOS Safari support and may not be available on every iPhone.</p>`, 500, 'voiceP', 1150);
+voice.element.hidden = true;
+const music = makePanel(`<div class="wbar"><b style="font-size:22px;align-self:center;margin-right:auto">♫ Music Player</b><button data-act="spotify">Spotify</button><button data-act="musicClose">Close</button></div>
+  <p class="sub">Play an audio file stored on your iPhone. The file stays on your device.</p>
+  <input id="musicFile" class="upField" type="file" accept="audio/*">
+  <audio id="localAudio" class="musicAudio" controls playsinline preload="metadata"></audio>
+  <div class="row"><button data-act="musicPlay">Play / Pause</button><button data-act="musicStop">Stop</button></div>
+  <p class="upNote" id="musicStatus">Choose an audio file to play it here. Spotify is also available through the Spotify app panel.</p>`, 560, 'musicP', 1150);
+music.element.hidden = true;
+const settings = makePanel(`<h2 style="margin:4px 4px 12px">⚙ Settings</h2>
+  <p class="sub">Appearance</p><div class="row"><button data-act="themeCyan">Cyan</button><button data-act="themePurple">Purple</button><button data-act="themePink">Pink</button><button data-act="themeGreen">Green</button></div>
+  <p class="sub" style="margin-top:12px">Display & controls</p><div class="row"><button data-act="camDim">Toggle camera dim</button><button data-act="handToggle">Toggle hand tracking</button><button data-act="motionInfo">Motion status</button></div>
+  <div class="row" style="margin-top:8px"><button data-act="saveNow">Save layout</button><button data-act="resetLayout">Reset layout</button></div>
+  <p class="upNote" id="settingsStatus">Settings are stored locally when supported by Safari.</p>`, 520, 'settingsP', 1150);
+settings.element.hidden = true;
+const extraPanels = {launcher, voice, music, settings};
+
 function stockChart(sym, name){
   q(stocks, '.stTitle').textContent = name || sym;
   q(stocks, '.stf').src = 'https://s.tradingview.com/widgetembed/?symbol=' + encodeURIComponent(sym) + '&interval=D&theme=dark&style=1&locale=in&hidesidetoolbar=1&symboledit=1&saveimage=0&withdateranges=1';
@@ -612,7 +657,7 @@ const APPS = [
   ['Maps', '📍', '#34a853', 'maps'], ['Keyboard', '⌨', '#6c7385', 'kb'], ['Draw', '✎', '#ff4f9a', 'draw'],
   ['Pop game', '🎈', '#ffb020', 'game'], ['3D', '🧊', '#14b8d6', 'obj'], ['Space', '✦', '#6b4cff', 'worldT'],
   ['Weather', '☀', '#f5a623', 'wxHere'], ['Instagram', '◎', '#d62976', 'ext', 'https://instagram.com'],
-  ['X', '𝕏', '#222', 'ext', 'https://x.com'], ['Stocks', '📈', '#0f9d58', 'stHere'], ['Netflix', 'N', '#e50914', 'ext', 'https://www.netflix.com'], ['Snapshot', '📸', '#ff7a1a', 'snap'], ['PS5', '🎮', '#2f5bd3', 'psHere'], ['Settings', '⚙', '#555b6e', 'menu']
+  ['X', '𝕏', '#222', 'ext', 'https://x.com'], ['Stocks', '📈', '#0f9d58', 'stHere'], ['Netflix', 'N', '#e50914', 'ext', 'https://www.netflix.com'], ['Snapshot', '📸', '#ff7a1a', 'snap'], ['PS5', '🎮', '#2f5bd3', 'psHere'], ['Settings', '⚙', '#555b6e', 'settings'], ['App launcher', '▦', '#157d9a', 'launcher']
 ];
 const ringEl = $('#ring');
 ringEl.innerHTML = APPS.map(([n, ic, c, a, u], i) => {
@@ -629,6 +674,48 @@ function ringAt(x, y, k = .35){
 function toggleMenu(v){ menu.hidden = v === undefined ? !menu.hidden : !v; }
 let toastT;
 function toast(t){ const el = $('#toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => el.style.opacity = 0, 2200); }
+let activeInput = null;
+document.addEventListener('focusin', e => { if (e.target && e.target.matches('input,textarea') && !e.target.closest('.kbp')) activeInput = e.target; });
+let localAudioURL = null, recognition = null, camDimmed = false;
+function openLauncher(){ front(launcher); }
+function arrangeMulti(){
+  const usable = [vid, web, clock, wx, stocks, sp, kb, launcher, music, voice, settings, ps, info];
+  const f = flatFwd(), count = usable.length;
+  usable.forEach((o,i)=>{ o.element.hidden = false; const yaw = (i-(count-1)/2)*0.36; const d=f.clone().applyAxisAngle(UP,yaw); d.y += ((i%3)-1)*0.12; place(o,d,Math.max(1350, o.userData.dist||1450)); });
+  toggleMenu(false); toast('Multi-screen layout arranged. Drag screens to reposition them.');
+}
+function applyTheme(color){ document.documentElement.style.setProperty('--acc',color); try{localStorage.setItem('skv-accent',color)}catch{} }
+function runVoiceCommand(raw){
+  const t=(raw||'').toLowerCase().trim(); if(!t) return toast('Say or type a command first');
+  const cmds=[
+    [/youtube|video/,()=>acts.ytHere()], [/browser|search|internet/,()=>acts.webHere()], [/spotify/,()=>acts.spotify()], [/music|audio|song/,()=>acts.music()],
+    [/keyboard|type/,()=>acts.kb()], [/launcher|apps|home/,()=>acts.launcher()], [/multi.?screen|all screens|show screens/,()=>acts.multi()],
+    [/space|universe/,()=>acts.worldT()], [/weather/,()=>acts.wxHere()], [/stock|market/,()=>acts.stHere()],
+    [/draw|drawing/,()=>acts.draw()], [/game|balloon/,()=>acts.game()], [/3d|object|planet/,()=>acts.obj()],
+    [/settings|theme/,()=>acts.settings()], [/camera|snapshot|photo/,()=>acts.snap()], [/close|hide menu/,()=>{toggleMenu(false); hideRing();}]
+  ];
+  const hit=cmds.find(([re])=>re.test(t)); if(hit){hit[1]();toast('Command: '+t);return;}
+  if(/^https?:\/\//i.test(t)||/\.[a-z]{2,}/i.test(t)){openWeb(t);front(web);return;}
+  toast('Command not recognized. Try “open YouTube” or “show space”.');
+}
+function startVoice(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ $('#voiceStatus').textContent='Speech recognition is not supported in this Safari session. Use the text command box or iPhone keyboard dictation.'; toast('Voice recognition unavailable; text commands still work'); return; }
+  try{
+    if(recognition) recognition.abort(); recognition=new SR(); recognition.lang='en-IN'; recognition.interimResults=false; recognition.maxAlternatives=1;
+    recognition.onstart=()=>{$('#voiceStatus').textContent='Listening… speak a short command.';$('#upMic').classList.add('listening');};
+    recognition.onresult=e=>{const t=e.results[0][0].transcript;$('#voiceText').value=t;$('#voiceStatus').textContent='Heard: '+t;runVoiceCommand(t);};
+    recognition.onerror=e=>{$('#voiceStatus').textContent='Voice error: '+e.error+'. You can use text commands.';};
+    recognition.onend=()=>$('#upMic').classList.remove('listening'); recognition.start();
+  }catch(e){$('#voiceStatus').textContent='Could not start voice input. Try text commands.';}
+}
+function musicLoad(file){
+  const audio=$('#localAudio'); if(!file)return;
+  if(localAudioURL) URL.revokeObjectURL(localAudioURL);
+  localAudioURL=URL.createObjectURL(file); audio.src=localAudioURL; audio.load();
+  $('#musicStatus').textContent='Ready: '+file.name+' · Audio remains on this device.';
+}
+
 const acts = {
   menu: () => toggleMenu(), close: () => toggleMenu(false),
   play: () => ytCmd(ytState === 1 ? 'pauseVideo' : 'playVideo'),
@@ -652,8 +739,8 @@ const acts = {
   kb: () => front(kb, -.12), wxHere: () => { front(wx); $('#bWx').textContent = 'Hide weather'; },
   worldT: () => setWorld(world === 'room' ? 'space' : 'room'),
   ext: e => { const w = window.open(e.dataset.u, '_blank'); if (!w) toast('Tap that icon with your finger to open it (it leaves SK Vision)'); },
-  key: e => { kText += e.dataset.k; kShow(); }, bksp: () => { kText = kText.slice(0, -1); kShow(); },
-  kClear: () => { kText = ''; kShow(); }, kClose: () => { kb.element.hidden = true; },
+  key: e => { const v=e.dataset.k; kText += v; kShow(); if(activeInput && document.contains(activeInput)){ const a=activeInput; const st=a.selectionStart??a.value.length, en=a.selectionEnd??a.value.length; a.value=a.value.slice(0,st)+v+a.value.slice(en); a.setSelectionRange?.(st+v.length,st+v.length); a.dispatchEvent(new Event('input',{bubbles:true})); } }, bksp: () => { kText = kText.slice(0, -1); kShow(); if(activeInput && document.contains(activeInput)){const a=activeInput, st=a.selectionStart??a.value.length,en=a.selectionEnd??a.value.length; if(st===en&&st>0){a.value=a.value.slice(0,st-1)+a.value.slice(en);a.setSelectionRange?.(st-1,st-1);}else{a.value=a.value.slice(0,st)+a.value.slice(en);a.setSelectionRange?.(st,st);}a.dispatchEvent(new Event('input',{bubbles:true}));} },
+  kClear: () => { kText = ''; kShow(); if(activeInput){activeInput.value='';activeInput.dispatchEvent(new Event('input',{bubbles:true}));} }, kClose: () => { kb.element.hidden = true; },
   kGo: () => { if (!kText.trim()) return toast('Type something first'); openWeb(kText.trim()); front(web); },
   kYT: () => { const id = parseId(kText); if (!id) return toast('Type or paste a YouTube link first'); loadYT(id); front(vid); toast('Tap the video once for sound'); },
   ringClose: () => hideRing(),
@@ -688,8 +775,21 @@ const acts = {
   keepDraw: e => { keepDraw = !keepDraw; try { localStorage.setItem('skv-keepdraw', keepDraw ? '1' : ''); } catch {} e.textContent = 'Keep drawings: ' + (keepDraw ? 'On' : 'Off'); },
   penMode: e => { penLine = !penLine; e.textContent = penLine ? '／ Line' : '✎ Free'; toast(penLine ? 'Line: pinch at start, move, let go at end' : 'Free drawing'); },
   undo: () => strokes.pop(), clearDraw: () => { strokes.length = 0; toast('Drawings cleared'); },
-  exitMode: () => setMode('ui')
+  exitMode: () => setMode('ui'),
+  launcher: () => openLauncher(), multi: () => arrangeMulti(), voice: () => front(voice), music: () => front(music), settings: () => front(settings), keyboard: () => front(kb),
+  voiceStart: () => startVoice(), voiceStop: () => { if(recognition) recognition.stop(); $('#voiceStatus').textContent='Stopped.'; },
+  voiceRun: () => runVoiceCommand($('#voiceText').value), voiceHelp: () => { $('#voiceStatus').textContent='Try: open YouTube · open browser · open music · show space · open settings · multi-screen'; },
+  musicClose: () => { music.element.hidden=true; }, musicPlay: () => { const a=$('#localAudio'); if(!a.src)return toast('Choose an audio file first'); a.paused?a.play().catch(()=>toast('Tap Play again to allow audio')):a.pause(); },
+  musicStop: () => { const a=$('#localAudio'); a.pause(); a.currentTime=0; },
+  themeCyan: () => applyTheme('#5ee0ff'), themePurple: () => applyTheme('#a78bfa'), themePink: () => applyTheme('#ff70b8'), themeGreen: () => applyTheme('#72f1a4'),
+  camDim: () => { camDimmed=!camDimmed; cam.style.filter=camDimmed?'brightness(.55)':'none'; $('#settingsStatus').textContent='Camera dim: '+(camDimmed?'On':'Off'); },
+  handToggle: () => { handsPaused=!handsPaused; if(handsPaused)res=null; $('#settingsStatus').textContent='Hand tracking: '+(handsPaused?'Paused':'Running'); },
+  motionInfo: () => { $('#settingsStatus').textContent='Motion: '+(motionOK?'permission granted':'not available or not granted')+'.'; },
+  saveNow: () => { saveLayout(); $('#settingsStatus').textContent='Layout saved on this device.'; toast('Layout saved'); }
 };
+$('#musicFile').addEventListener('change',e=>musicLoad(e.target.files&&e.target.files[0]));
+try{const accent=localStorage.getItem('skv-accent');if(accent)applyTheme(accent);}catch{}
+
 function run(b){
   b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 180);
   const inRing = !!b.closest('#ring');
@@ -925,7 +1025,7 @@ function handle(dt){
 /* ---------- remember layout (saved on this phone) ---------- */
 const LKEY = 'skv-layout-v1';
 let keepDraw = false; try { keepDraw = localStorage.getItem('skv-keepdraw') === '1'; } catch {}
-const NAMED = {vid, info, clock, wx, web, kb, stocks, sp, ps};
+const NAMED = {vid, info, clock, wx, web, kb, stocks, sp, ps, launcher, voice, music, settings};
 for (const o of panels) if (o !== vid) o.element.insertAdjacentHTML('beforeend', '<div class="pctl"><button data-act="pSmall" aria-label="Smaller">−</button><button data-act="pBig" aria-label="Bigger">+</button></div>');
 let homeYaw = 0;
 const yawOf = v => Math.atan2(-v.x, -v.z);
@@ -987,7 +1087,7 @@ function flatOff(){
 }
 
 /* ---------- snapshot: room + screens + 3D + drawings in one picture ---------- */
-const PNAME = {vid: '▶ YouTube', info: 'Hand controls', clock: '', wx: '', web: '🌐 Browser', kb: '⌨ Keyboard', stocks: '📈 Stocks', sp: '♫ Spotify', ps: '🎮 PS5'};
+const PNAME = {vid: '▶ YouTube', info: 'Hand controls', clock: '', wx: '', web: '🌐 Browser', kb: '⌨ Keyboard', stocks: '📈 Stocks', sp: '♫ Spotify', ps: '🎮 PS5', launcher:'SK Vision Apps', voice:'Voice Assistant', music:'Music Player', settings:'Settings'};
 function snapshot(){
   const c = document.createElement('canvas'); c.width = W * DPR; c.height = H * DPR;
   const x = c.getContext('2d'); x.scale(DPR, DPR);
