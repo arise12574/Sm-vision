@@ -108,8 +108,33 @@ button.sel{border-color:var(--acc);color:var(--acc)}
 .upNote{font-size:13px;color:#b8c4d9;margin:8px 4px}
 #upMic.listening{background:#ff4666;color:#fff;border-color:#ff4666}
 .musicAudio{width:100%;margin:12px 0}
+.browserTop{display:grid;grid-template-columns:repeat(5,auto);gap:6px;margin-bottom:8px}
+.browserTop button{min-height:44px;padding:0 12px;font-size:14px}
+.browserAddress{display:flex;gap:7px;margin-bottom:9px}
+.browserAddress input{flex:1;min-width:0;height:48px;border-radius:13px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;padding:0 12px;font:16px -apple-system,system-ui}
+.browserAddress button{min-height:48px;padding:0 15px}
+.browserQuick{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.browserQuick button{min-height:40px;padding:0 12px;font-size:13px}
+.browserHint{font-size:12px;color:#bac6dc;margin:8px 3px 0}
 
 </style>
+<script>
+/* Startup guard: show a useful message if Safari cannot load the ES-module engine. */
+window.__SKV_MODULE_READY = false;
+window.addEventListener('DOMContentLoaded', () => {
+  const startButton = document.getElementById('go');
+  const status = document.getElementById('st');
+  if (!startButton || !status) return;
+  startButton.addEventListener('click', () => {
+    window.setTimeout(() => {
+      if (!window.__SKV_MODULE_READY) {
+        startButton.disabled = false;
+        status.textContent = 'SK Vision engine did not load. Open this page in the latest Safari using its HTTPS website link, then reload. Check your internet connection because the 3D engine loads from a CDN.';
+      }
+    }, 1200);
+  }, true);
+});
+</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -178,6 +203,7 @@ button.sel{border-color:var(--acc);color:var(--acc)}
 <script type="module">
 import * as THREE from 'three';
 import {CSS3DRenderer, CSS3DObject} from 'three/addons/renderers/CSS3DRenderer.js';
+window.__SKV_MODULE_READY = true;
 {
 const $ = s => document.querySelector(s);
 const cam = $('#cam'), env = $('#env'), hc = $('#hands'), fxc = $('#fx');
@@ -247,11 +273,12 @@ const info = makePanel(`
   <p><b>Both hands pinching</b>, pull apart to resize</p>
   <p><b>Open palm, hold still</b> for the menu</p>`, 400, 'info');
 const web = makePanel(`
-  <div class="wbar"><button data-act="wBack">Back</button><button data-act="wReload">Reload</button>
-    <a class="btn wOpen" target="_blank" rel="noopener">Open in Safari</a><button data-act="flat" data-p="web">👆 Touch</button><button data-act="wClose">Close</button></div>
-  <div class="wbox"><iframe class="wf" referrerpolicy="no-referrer"></iframe><div class="wtip">Blank page? That site blocks being opened inside other apps. Tap "Open in Safari".</div></div>
-  <div class="wlinks">${[['Wikipedia','https://en.m.wikipedia.org/wiki/Virtual_reality'],['Maps','https://maps.google.com/maps?q=Coimbatore&output=embed'],['OpenStreetMap','https://www.openstreetmap.org/export/embed.html?bbox=76.90,10.98,77.02,11.06&layer=mapnik'],['Hacker News','https://news.ycombinator.com/'],['Example','https://example.com/']]
-    .map(([n, u]) => `<button data-act="wGo" data-u="${u}">${n}</button>`).join('')}</div>`, 720, 'webp', 1300);
+  <h2 style="margin:3px 4px 10px">🌐 SK Vision Browser</h2>
+  <div class="browserTop"><button data-act="wBack">←</button><button data-act="wForward">→</button><button data-act="wReload">↻</button><button data-act="wHome">⌂</button><button data-act="wSafari">Open Safari ↗</button></div>
+  <div class="browserAddress"><input id="browserAddress" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search Google or enter website"><button data-act="wSearch" class="kgo">Go</button></div>
+  <div class="wbox"><iframe class="wf" referrerpolicy="no-referrer" allow="clipboard-read; clipboard-write; fullscreen; autoplay; encrypted-media; picture-in-picture"></iframe><div class="wtip">Some websites block embedded viewing. Use “Open Safari” for their complete website experience.</div></div>
+  <div class="browserQuick"><button data-act="wGo" data-u="https://www.google.com/">Google</button><button data-act="wGo" data-u="https://www.youtube.com/">YouTube</button><button data-act="wGo" data-u="https://www.wikipedia.org/">Wikipedia</button><button data-act="wGo" data-u="https://maps.google.com/">Maps</button><button data-act="wGo" data-u="https://www.reddit.com/">Reddit</button><button data-act="wGo" data-u="https://www.github.com/">GitHub</button></div>
+  <p class="browserHint">SK Vision Browser is an in-app web panel, not a separate Safari engine. For sign-ins, video playback, downloads and sites that block frames, open the page in Safari.</p>`, 760, 'webp', 1300);
 web.element.hidden = true;
 const KROWS = ['1234567890', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
 const kb = makePanel(`<div class="kout"><span class="ktext"></span><i class="kcar"></i></div>
@@ -387,10 +414,18 @@ let kText = '';
 const kShow = () => { q(kb, '.ktext').textContent = kText; };
 function front(o, yOff = 0, yaw = 0){ o.element.hidden = false; toggleMenu(false); const d = fwd().applyAxisAngle(UP, yaw); d.y += yOff; place(o, d.normalize(), o.userData.dist); }
 const webHist = [];
+const webForward = [];
+function normalizeWebAddress(value){
+  const v=String(value||'').trim(); if(!v) return '';
+  if(/^https?:\/\//i.test(v)) return v;
+  if(/^[\w-]+\.[a-z]{2,}([/:?#].*)?$/i.test(v) && !/\s/.test(v)) return 'https://' + v;
+  return 'https://www.google.com/search?q=' + encodeURIComponent(v);
+}
 function openWeb(u, push = true){
-  if (!/^https?:\/\//i.test(u)) u = /\.[a-z]{2,}(\/|$)/i.test(u) && !/\s/.test(u) ? 'https://' + u : 'https://en.m.wikipedia.org/w/index.php?search=' + encodeURIComponent(u);
-  if (push) webHist.push(u);
-  q(web, '.wf').src = u; q(web, '.wOpen').href = u; toast('Loading… if it stays blank, tap Open in Safari');
+  u=normalizeWebAddress(u); if(!u) return;
+  if (push){ webHist.push(u); webForward.length=0; }
+  q(web, '.wf').src = u; const address=q(web,'#browserAddress'); if(address) address.value=u;
+  toast('Loading page… if it is blocked, choose Open Safari');
   if (web.element.hidden) front(web);
 }
 const clock = makePanel(`<div class="clk"><b class="t">--:--</b><span class="d"></span></div>`, 330, 'clockp');
@@ -726,8 +761,12 @@ const acts = {
   room: () => setWorld('room'), space: () => setWorld('space'),
   wGo: e => { openWeb(e.dataset.u); },
   wOpenUrl: () => { const v = $('#wurl').value.trim(); if (!v) return toast('Type a website or a search'); openWeb(v); toggleMenu(false); },
-  wBack: () => { if (webHist.length > 1){ webHist.pop(); openWeb(webHist[webHist.length - 1], false); } else toast('Nothing to go back to'); },
+  wSearch: () => { const v=$('#browserAddress').value.trim(); if(!v) return toast('Enter a website or search'); openWeb(v); },
+  wBack: () => { if (webHist.length > 1){ webForward.push(webHist.pop()); openWeb(webHist[webHist.length - 1], false); } else toast('No previous page in SK Vision history'); },
+  wForward: () => { if(webForward.length){ const next=webForward.pop(); webHist.push(next); openWeb(next,false); } else toast('No next page in SK Vision history'); },
   wReload: () => { const f = q(web, '.wf'); if (f.src) f.src = f.src; },
+  wHome: () => openWeb('https://www.google.com/'),
+  wSafari: () => { const u=webHist[webHist.length-1]; if(!u) return toast('Open a page first'); window.open(u,'_blank'); },
   wClose: () => { web.element.hidden = true; },
   ytHere: () => front(vid), webHere: () => { if (!webHist.length) openWeb('https://en.m.wikipedia.org/wiki/Main_Page'); front(web); },
   spotify: () => { spInit(); front(sp); toast('First time: press 👆 Touch, then tap Spotify\'s play button with your finger'); },
@@ -788,6 +827,7 @@ const acts = {
   saveNow: () => { saveLayout(); $('#settingsStatus').textContent='Layout saved on this device.'; toast('Layout saved'); }
 };
 $('#musicFile').addEventListener('change',e=>musicLoad(e.target.files&&e.target.files[0]));
+$('#browserAddress').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();acts.wSearch();}});
 try{const accent=localStorage.getItem('skv-accent');if(accent)applyTheme(accent);}catch{}
 
 function run(b){
@@ -1050,7 +1090,7 @@ function restoreLayout(){
     o.userData.dist = v.d || o.userData.dist; o.position.copy(abs(v.p)); o.lookAt(0, 0, 0); o.element.hidden = !!v.h;
   }
   $('#bWx').textContent = wx.element.hidden ? 'Show weather' : 'Hide weather';
-  if (L.web){ webHist.push(L.web); q(web, '.wf').src = L.web; q(web, '.wOpen').href = L.web; }
+  if (L.web){ webHist.push(L.web); q(web, '.wf').src = L.web; q(web, '#browserAddress').value = L.web; }
   if (L.st && !/NSE|BSE/.test(L.st)) q(stocks, '.stf').src = L.st;
   if (!sp.element.hidden) spInit();
   if (L.yt && L.yt !== ytId) loadYT(L.yt);
@@ -1144,28 +1184,64 @@ addEventListener('pointerup', () => { touchTip = null; });
 
 /* ---------- start ---------- */
 $('#go').addEventListener('click', async () => {
-  const stEl = $('#st'), st = t => stEl.textContent = t;
-  $('#go').disabled = true;
+  const st = t => { $('#st').textContent = t; };
+  const go = $('#go');
+  if (go.dataset.busy === '1') return;
+  go.dataset.busy = '1'; go.disabled = true;
+  let stream = null;
   try {
-    if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function')
-      motionOK = (await DeviceOrientationEvent.requestPermission()) === 'granted';
-    else motionOK = 'DeviceOrientationEvent' in window;
-  } catch { motionOK = false; }
-  try {
-    st('Opening camera…');
-    const s = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 720}}});
-    cam.srcObject = s; await cam.play();
-  } catch {
-    st('Camera blocked. Open this link in Safari and allow camera access.'); $('#go').disabled = false; return;
+    st('Checking browser permissions…');
+    if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error('Camera access needs the HTTPS website link opened directly in Safari. A local file preview or in-app browser may not work.');
+    }
+    // Ask for motion permission while the original button gesture is still active.
+    try {
+      if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        motionOK = (await DeviceOrientationEvent.requestPermission()) === 'granted';
+      } else {
+        motionOK = 'DeviceOrientationEvent' in window;
+      }
+    } catch { motionOK = false; }
+
+    st('Requesting camera access… Tap Allow if Safari asks.');
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
+    });
+    cam.srcObject = stream;
+    await cam.play();
+
+    st('Loading hand tracking… keep Safari open and stay online.');
+    try {
+      await loadHands(st);
+    } catch (err) {
+      console.error('SK Vision hand tracking:', err);
+      toast('Hand tracking could not load. Touch controls may still work.');
+    }
+
+    $('#start').remove();
+    loadYT('aqz-KE-bpKQ');
+    loadWeather();
+    setInterval(loadWeather, 15 * 60 * 1000);
+    layout();
+    requestAnimationFrame(loop);
+    addEventListener('pagehide', saveLayout);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) saveLayout(); });
+    setTimeout(() => { restoreLayout(); setInterval(saveLayout, 3000); }, 450);
+    if (!motionOK) toast('Motion access is off; touch controls are still available.');
+  } catch (err) {
+    console.error('SK Vision start failed:', err);
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    cam.srcObject = null;
+    const msg = err && err.message ? err.message : String(err || 'Unknown startup error');
+    st(msg.includes('NotAllowedError') || msg.includes('Permission')
+      ? 'Camera permission was blocked. In iPhone Settings → Safari → Camera, allow access, then reload this page.'
+      : msg.includes('NotFoundError')
+        ? 'No available camera was found on this device.'
+        : msg);
+    go.disabled = false;
+    delete go.dataset.busy;
   }
-  st('Loading hand tracking (about 8 MB)…');
-  try { await loadHands(st); } catch { toast('Hand tracking failed to load. Finger taps still work'); }
-  $('#start').remove();
-  loadYT('aqz-KE-bpKQ'); loadWeather(); setInterval(loadWeather, 15 * 60 * 1000);
-  layout(); requestAnimationFrame(loop);
-  addEventListener('pagehide', saveLayout); document.addEventListener('visibilitychange', () => { if (document.hidden) saveLayout(); });
-  setTimeout(() => { restoreLayout(); setInterval(saveLayout, 3000); }, 450);
-  if (!motionOK) toast('Motion is off, so things will not stay put');
 });
 }
 </script>
